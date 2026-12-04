@@ -4,7 +4,7 @@
 
 
 int main(int argc, char *argv[]) {
-	if (argc < 2) {o;
+	if (argc < 2) {
 		printf("[FAIL] PID not passed.\n");
 		return 1;
 	};
