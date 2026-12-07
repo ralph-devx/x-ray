@@ -3,16 +3,16 @@ DIR := appendix
 SRC := src
 TARGET := $(DIR)/xray
 
-CFLAGS := -Iincludes
+CFLAGS := -Iincludes -fsanitize=address,undefined
 include .make/lint.mk
 
 SRCS := $(wildcard $(SRC)/*.c)
 OBJS = $(patsubst $(SRC)/%.c, $(DIR)/%.o, $(SRCS)) $(DIR)/main.o
 
-.PHONY: all clean run debug
+.PHONY: all clean run debuge
 all: $(DIR) $(TARGET)
 
-debug: CFLAGS += -g -O0 -fsanitize=address,undefined
+debug: CFLAGS += -g -O0
 debug: all
 
 $(TARGET): $(OBJS)
@@ -31,4 +31,4 @@ clean:
 	sudo rm -rf $(DIR)
 
 run: $(TARGET)
-	sudo ./$(TARGET) 3944
+	sudo ./$(TARGET) 10388

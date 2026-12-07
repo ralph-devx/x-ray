@@ -16,6 +16,8 @@
 #include <dirent.h>
 #include <errno.h>
 #include <sys/stat.h>
+#include <stdint.h>
+
 /*
  *	Data definition:
  */
@@ -37,6 +39,7 @@ const char *dt_types[] = {
  *	Function(s) definition:
  */
 
+
 /**
  * Получить тип DT строкой
  * \param [in] type	тип
@@ -51,7 +54,13 @@ const char *get_dt_type(int type) {
 
 
 void get_value(const char *buf, const char *key, void *dest, const char *fmt) {
-	const char *pos = strstr(buf, key);
+	const char *pos = buf;
+	while ((pos = strstr(pos, key)) != NULL) {
+		if ((pos == buf || *(pos - 1) == '\n') && pos[strlen(key)] == ':') {
+			break;
+		}
+		pos++;
+	}
 	if (pos == NULL) {
 		return;
 	}
@@ -140,9 +149,63 @@ void proc_descriptors(char *pid) {
 	closedir(fd_dir);
 }
 
-/******************************//*!
-	Описание
-	\param[out]	a	...
-	\param[in]	b	...
-	\return			...
-*/
+
+void proc_maps(char *pid) {
+	char path_maps[30];
+	snprintf(path_maps, sizeof(path_maps), "/proc/%s/maps", pid);
+
+	FILE *fd = fopen(path_maps, "r");
+	if (!fd) {
+		perror("fail open");
+		return;
+	}
+	uintptr_t start;
+	uintptr_t end;
+	char perms[5];
+	uintptr_t offset;
+	unsigned int major;
+	unsigned int minor;
+	unsigned long inode;
+	char proc_path[PATH_MAX];
+	int bytes_to_end = 0;
+	size_t sz = 0;
+	size_t total_size = 0;
+	size_t regions = 0;
+
+	puts("──────────────────────────────────────────────────────────────\n X-RAY | MEMORY MAP\n");
+	printf("%-35s    %-6s    %12s\n\n", "ADDRESS RANGE", "PERM", "SIZE");
+	puts("--------------------------------------------------------------");
+	char *line = NULL;
+	size_t len = 0;
+	int parsed = 0;
+	while (getline(&line, &len, fd) != -1) {
+		parsed = sscanf(line, "%lx-%lx %4s %lx %x:%x %lu %n", 
+			&start, &end, perms, &offset,
+			&major, &minor, &inode, &bytes_to_end
+		);
+		if (parsed < 7) {
+			continue;
+		}
+		snprintf(proc_path, sizeof(proc_path), "%s", line + bytes_to_end);
+		proc_path[strcspn(proc_path, "\n")] = '\0';
+		sz = (end - start) / 1024;
+		total_size += sz;
+		regions++;
+
+		printf("%016lx - %016lx    %-6s    %8lu KiB\n", 
+			start, end, perms, sz
+		);
+		if (proc_path[0] != '\0') {
+			printf("  └─ %s\n\n", proc_path);
+		} else {
+			puts("  └─ anonymous memory...\n");
+		}
+		proc_path[0] = '\0';
+	}
+	free(line);
+	puts("--------------------------------------------------------------");
+	printf("Total regions:\t\t%zu\n", regions);
+	printf("Total mapped size:\t%zu KiB\n", total_size);
+	puts("──────────────────────────────────────────────────────────────");
+	fclose(fd);
+}

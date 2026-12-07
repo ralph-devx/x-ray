@@ -13,7 +13,7 @@ int main(int argc, char *argv[]) {
 
 	struct f_status *st = malloc(sizeof(struct f_status));
 	if (!st) {
-		perror("[main;8;9y; Fail malloc");
+		perror("[main] Fail malloc");
 		return 1;
 	}
 	if (get_status(st, proc_path) == 0) {
@@ -21,6 +21,7 @@ int main(int argc, char *argv[]) {
 	}
 
 	proc_descriptors(argv[1]);
+	proc_maps(argv[1]);
 
 	free(st);
 	return 0;

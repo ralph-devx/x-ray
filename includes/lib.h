@@ -44,6 +44,7 @@ struct f_status {
 #ifdef __cplusplus
 extern "C" {
 #endif
+	void		proc_maps(char*);
 	const char	*get_dt_type(int);
 	void		get_value(const char*, const char*, void*, const char*);
 	int			get_status(struct f_status*, char*);
