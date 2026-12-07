@@ -44,12 +44,13 @@ struct f_status {
 #ifdef __cplusplus
 extern "C" {
 #endif
-	void		proc_maps(char*);
 	const char	*get_dt_type(int);
 	void		get_value(const char*, const char*, void*, const char*);
 	int			get_status(struct f_status*, char*);
 	void		print_info(struct f_status*);
 	void		proc_descriptors(char*);
+	void		proc_maps(char*);
+	void		proc_threads(char*);
 #ifdef __cplusplus
 }
 #endif

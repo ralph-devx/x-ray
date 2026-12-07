@@ -209,3 +209,54 @@ void proc_maps(char *pid) {
 	puts("──────────────────────────────────────────────────────────────");
 	fclose(fd);
 }
+
+
+int get_status_thread(struct f_status *st, char *path) {
+	int fd = open(path, O_RDONLY);
+	if (fd < 0) {
+		perror("fail open");
+		return 1;
+	}
+	char buf[1024];
+	ssize_t readed = read(fd, buf, sizeof(buf) - 1);
+	if (readed < 0) {
+		perror("fail read");
+		close(fd);
+		return 1;
+	}
+	buf[readed] = '\0';
+
+	get_value(buf, "Name",	st->name,	"%29s");
+	get_value(buf, "Pid",	&st->pid,	"%d");
+	get_value(buf, "State",	st->state,	"%29s");
+	get_value(buf, "TGID",	&st->ppid,	"%d");
+
+	close(fd);
+	return 0;
+}
+
+
+void proc_threads(char *pid) {
+	char name[30];
+	snprintf(name, sizeof(name), "/proc/%s/task", pid);
+
+	DIR *fd_dir = opendir(name);
+	if (!fd_dir) {
+		perror("fail proc_threads");
+		return;
+	}
+
+	struct dirent *entry;
+	errno = 0;
+	char thread_path[PATH_MAX];
+
+	while ((entry = readdir(fd_dir)) != NULL) {
+		if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+			continue;
+		}
+		snprintf(thread_path, sizeof(thread_path), "%s/%s", name, entry->d_name);
+		// доделать
+	}
+	
+	closedir(fd_dir);
+}
